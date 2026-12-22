@@ -1,0 +1,2628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>1.5 Meters — Asymmetric OR Co-op</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #0b161e;
+    --panel: #10212d;
+    --panel-2: #152b3b;
+    --border: #244357;
+    --teal: #2dd4bf;
+    --teal-dim: #146a64;
+    --text: #e6f1f5;
+    --muted: #8ea9b8;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --laser: #ff263d;
+    --steel-1: #d4dce2;
+    --steel-2: #a8b6c1;
+    --steel-dark: #475569;
+    --green: #22c55e;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  button, input, select {
+    font-family: inherit;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ---------- LOBBY ---------- */
+  #lobby {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(45, 212, 191, 0.08), transparent 45%),
+      radial-gradient(circle at 80% 80%, rgba(239, 68, 68, 0.08), transparent 45%),
+      var(--bg);
+    padding: 24px;
+  }
+
+  .lobby-card {
+    width: min(960px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 34px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .lobby-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+  }
+
+  .brand-tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--teal);
+    border: 1px solid var(--teal-dim);
+    background: rgba(45, 212, 191, 0.08);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .lobby-head h1 {
+    margin: 0;
+    font-size: 38px;
+    letter-spacing: 0.02em;
+  }
+
+  .lobby-head p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 600px;
+    line-height: 1.45;
+  }
+
+  .lobby-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .role-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .role-box h2 {
+    margin: 0;
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .role-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .role-box p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .btn {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .btn-teal {
+    background: var(--teal);
+    color: #06211f;
+  }
+  .btn-teal:hover:not(:disabled) { background: #5eead4; }
+
+  .btn-red {
+    background: var(--red);
+    color: #fff;
+  }
+  .btn-red:hover:not(:disabled) { background: #f87171; }
+
+  .btn-amber {
+    background: var(--amber);
+    color: #1f1402;
+  }
+  .btn-amber:hover:not(:disabled) { background: #fbbf24; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+
+  .room-input {
+    width: 140px;
+    background: #081218;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .code-display {
+    background: #071117;
+    border: 1px dashed var(--teal);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .code-big {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    color: var(--teal);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-line {
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 20px;
+  }
+  .status-ok { color: var(--green); }
+  .status-err { color: var(--red); }
+  .status-warn { color: var(--amber); }
+
+  .lobby-foot {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    gap: 12px;
+  }
+
+  /* ---------- GAME SHELL ---------- */
+  #game {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .topbar {
+    height: 54px;
+    background: #09131a;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .top-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .pill-teal { color: var(--teal); border-color: var(--teal-dim); }
+  .pill-red { color: #fca5a5; border-color: #7f1d1d; background: rgba(239, 68, 68, 0.14); }
+  .pill-amber { color: #fcd34d; border-color: #78350f; background: rgba(245, 158, 11, 0.14); }
+
+  .timer-box {
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    min-width: 72px;
+    text-align: center;
+  }
+  .timer-low { color: var(--red); animation: pulseText 0.8s infinite alternate; }
+
+  @keyframes pulseText {
+    from { opacity: 1; }
+    to { opacity: 0.55; }
+  }
+
+  .surgeon-bar {
+    height: 44px;
+    background: linear-gradient(90deg, #102736, #0d1f2b);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .surgeon-quote {
+    font-size: 14px;
+    font-weight: 600;
+    color: #dbeafe;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .surgeon-quote span {
+    color: var(--amber);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    margin-right: 8px;
+  }
+
+  .feedback-toast {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .fb-good { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid #166534; }
+  .fb-bad { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #991b1b; }
+  .fb-info { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid #92400e; }
+
+  /* ---------- MAIN WORKSPACE ---------- */
+  .workspace {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  /* Nurse full table layout */
+  .nurse-layout {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  /* Rep split layout */
+  .rep-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.48fr 1fr;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .rep-feed-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  /* ---------- BACK TABLE (SHARED STRUCTURE) ---------- */
+  .table-frame {
+    position: relative;
+    flex: 1;
+    background: linear-gradient(145deg, #0f3a43, #0b2d35);
+    border: 3px solid #1f5c63;
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow: hidden;
+    box-shadow: inset 0 0 38px rgba(0, 0, 0, 0.35);
+  }
+
+  .table-frame.rep-interactive {
+    cursor: crosshair;
+  }
+
+  .table-frame.breaching-border {
+    border-color: var(--red);
+    box-shadow: inset 0 0 42px rgba(239, 68, 68, 0.45), 0 0 18px rgba(239, 68, 68, 0.35);
+  }
+
+  .trays-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 10px;
+    min-height: 0;
+    transition: filter 0.14s ease;
+  }
+
+  .tray {
+    background: linear-gradient(160deg, #dce4ea, #b6c3ce);
+    border: 2px solid #7d8f9e;
+    border-radius: 10px;
+    padding: 6px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.55), inset 0 -4px 10px rgba(30, 41, 59, 0.25);
+    min-height: 0;
+    position: relative;
+  }
+
+  .tray::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 8px;
+    background: linear-gradient(125deg, rgba(255, 255, 255, 0.24) 0%, transparent 40%, rgba(255, 255, 255, 0.08) 65%, transparent 100%);
+  }
+
+  .glare-heavy .tray::after {
+    background:
+      linear-gradient(120deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.32) 52%, transparent 78%),
+      repeating-linear-gradient(38deg, rgba(71, 85, 105, 0.06) 0 2px, transparent 2px 9px);
+  }
+
+  .tray-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+
+  .slots-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .slot {
+    position: relative;
+    background: rgba(241, 245, 249, 0.72);
+    border: 1.5px solid #94a3b8;
+    border-radius: 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 4px;
+    overflow: hidden;
+    transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    min-height: 0;
+  }
+
+  .nurse-slot {
+    cursor: pointer;
+  }
+
+  .nurse-slot:hover:not(.slot-inactive):not(.slot-picked) {
+    border-color: #0f766e;
+    background: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  .slot-inactive {
+    background: rgba(148, 163, 184, 0.28);
+    border-style: dashed;
+    opacity: 0.52;
+    cursor: default;
+  }
+
+  .slot-picked {
+    background: rgba(45, 212, 191, 0.18);
+    border-color: #0d9488;
+    box-shadow: inset 0 0 0 1px #0d9488;
+  }
+
+  .slot-missing {
+    background: rgba(254, 226, 226, 0.8);
+    border: 2px dashed #dc2626;
+    cursor: pointer;
+  }
+
+  .slot-delivered {
+    border: 2px solid #16a34a;
+    background: rgba(220, 252, 231, 0.9);
+  }
+
+  .slot-svg {
+    width: 100%;
+    height: 68%;
+    max-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slot-svg svg {
+    width: 92%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .etch {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: rgba(15, 23, 42, 0.44);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+    line-height: 1;
+    margin-top: 2px;
+  }
+
+  .etch-faded {
+    color: rgba(15, 23, 42, 0.30);
+    filter: blur(0.2px);
+  }
+
+  .peel-badge {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 8.5px;
+    font-weight: 800;
+    background: #16a34a;
+    color: #fff;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  .order-num-badge {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #0d9488;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .missing-label {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #b91c1c;
+    text-align: center;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+  }
+
+  /* ---------- LASER POINTER ---------- */
+  .laser-dot {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, #ff5266 36%, var(--laser) 70%, transparent 100%);
+    box-shadow: 0 0 14px 4px rgba(255, 38, 61, 0.82);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 25;
+  }
+
+  .laser-pulse-ring {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2.5px solid var(--laser);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 24;
+    animation: laserPing 0.55s ease-out forwards;
+  }
+
+  @keyframes laserPing {
+    from { width: 14px; height: 14px; opacity: 1; }
+    to { width: 68px; height: 68px; opacity: 0; }
+  }
+
+  /* ---------- NIGHT-SHIFT BLACKOUT OVERLAY ---------- */
+  .blackout-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(5, 10, 14, 0.96) 0px,
+      rgba(5, 10, 14, 0.96) 6px,
+      rgba(16, 26, 35, 0.96) 6px,
+      rgba(16, 26, 35, 0.96) 8px
+    );
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .blackout-overlay h3 {
+    margin: 0;
+    font-size: 22px;
+    color: var(--amber);
+    letter-spacing: 0.08em;
+  }
+
+  .blackout-overlay p {
+    margin: 0;
+    font-size: 13px;
+    color: #cbd5e1;
+    max-width: 340px;
+  }
+
+  /* ---------- ASSEMBLY MAT ---------- */
+  .assembly-dock {
+    background: #0d1d27;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .mat-slots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .mat-slot {
+    width: 112px;
+    height: 68px;
+    border: 1.5px dashed #3b6077;
+    border-radius: 8px;
+    background: #071219;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    position: relative;
+    cursor: pointer;
+    transition: border-color 0.12s ease;
+  }
+
+  .mat-slot.filled {
+    border-style: solid;
+    border-color: var(--teal);
+    background: #102a36;
+  }
+
+  .mat-slot-idx {
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .mat-arrow {
+    color: #3f647a;
+    font-weight: 800;
+    font-size: 15px;
+  }
+
+  .dock-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ---------- REP DISTANCE BAR ---------- */
+  .distance-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .distance-panel.danger {
+    border-color: var(--red);
+    background: rgba(127, 29, 29, 0.35);
+  }
+
+  .dist-readout {
+    min-width: 98px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dist-val {
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  .dist-safe { color: var(--green); }
+  .dist-warn { color: var(--red); }
+
+  .dist-slider-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .dist-slider-wrap input[type="range"] {
+    width: 100%;
+    accent-color: var(--teal);
+  }
+
+  .dist-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .risk-bar-wrap {
+    width: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .risk-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: #071117;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .risk-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--amber), var(--red));
+    transition: width 0.08s linear;
+  }
+
+  /* ---------- REP BLUEPRINT MANUAL ---------- */
+  .manual-panel {
+    background: #f8fafc;
+    color: #0f172a;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .manual-head {
+    background: #0f293a;
+    color: #f1f5f9;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .manual-head h3 {
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .manual-tabs {
+    display: flex;
+    background: #e2e8f0;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .manual-tab {
+    flex: 1;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border: none;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+
+  .manual-tab.active {
+    background: #f8fafc;
+    color: #0f766e;
+    border-bottom-color: #0f766e;
+  }
+
+  .manual-body {
+    flex: 1;
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .step-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 7px 10px;
+    background: #ffffff;
+  }
+
+  .step-card.step-missing {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #0f293a;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-svg {
+    width: 58px;
+    height: 40px;
+    background: #e2e8f0;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-svg svg { width: 90%; height: 90%; }
+
+  .step-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .step-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .step-meta {
+    font-size: 11px;
+    color: #475569;
+    margin-top: 2px;
+  }
+
+  .step-code {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 800;
+    font-size: 11px;
+    background: #e2e8f0;
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-right: 5px;
+  }
+
+  .trap-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #78350f;
+  }
+
+  .protocol-list {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #1e293b;
+    padding-left: 18px;
+    margin: 0;
+  }
+
+  .compat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .compat-table th, .compat-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .compat-table th {
+    background: #e2e8f0;
+    font-weight: 800;
+  }
+
+  /* ---------- RUNNER PROGRESS ---------- */
+  .runner-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fde68a;
+  }
+
+  .runner-track {
+    width: 90px;
+    height: 8px;
+    border-radius: 999px;
+    background: #081218;
+    overflow: hidden;
+    border: 1px solid #92400e;
+  }
+
+  .runner-fill {
+    height: 100%;
+    background: var(--amber);
+    width: 0%;
+  }
+
+  /* ---------- FLASH / MODAL ---------- */
+  #breach-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: rgba(239, 68, 68, 0.34);
+    opacity: 0;
+    z-index: 90;
+    transition: opacity 0.18s ease;
+  }
+  #breach-flash.show { opacity: 1; }
+
+  #modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 10, 14, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  .modal-card {
+    width: min(640px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px 30px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  }
+
+  .modal-card h2 {
+    margin: 0 0 6px;
+    font-size: 26px;
+  }
+
+  .modal-sub {
+    margin: 0 0 18px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .metric {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .metric-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--teal);
+  }
+  .metric-val.bad { color: var(--red); }
+
+  .metric-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .impact-box {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #fef3c7;
+    margin-bottom: 18px;
+  }
+
+  .rep-mat-preview {
+    background: #0b1e29;
+    border: 1px solid #2b4d63;
+    border-radius: 8px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .rep-mat-chip {
+    background: #143343;
+    border: 1px solid var(--teal-dim);
+    color: var(--teal);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+
+<div id="breach-flash"></div>
+
+<!-- ==================== LOBBY ==================== -->
+<section id="lobby">
+  <div class="lobby-card">
+    <div class="lobby-head">
+      <div>
+        <span class="brand-tag">Femoral Neck Fracture OR Prototype · 2 Laptops</span>
+        <h1>1.5 Meters</h1>
+        <p>
+          Asymmetric co-op communication game inspired by Team FRIENDS research on sterile back-table assembly.
+          One player is the <strong>Scrub Nurse</strong> inside the sterile field. The other is the <strong>Vendor Rep</strong>
+          behind the 1.5 m boundary holding the blueprint manual and a laser pointer. Speak aloud in the same room.
+        </p>
+      </div>
+    </div>
+
+    <div class="lobby-grid">
+      <div class="role-box">
+        <h2><span class="role-dot" style="background: var(--teal);"></span> Host — Scrub Nurse</h2>
+        <p>Controls the sterile back table, reads faded autoclave etchings, flags missing pieces, and assembles tools for the surgeon.</p>
+        <div class="row">
+          <button id="btn-host" class="btn btn-teal">Host as Scrub Nurse</button>
+          <select id="select-start-case" class="room-input" style="width: 170px; font-size: 12px; letter-spacing: 0.02em; text-transform: none;">
+            <option value="0">Case 1: Daytime Routine</option>
+            <option value="1">Case 2: Missing & Traps</option>
+            <option value="2">Case 3: Night-Shift Mode</option>
+          </select>
+        </div>
+        <div id="host-code-area" class="hidden">
+          <div class="code-display">
+            <div>
+              <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);">Room Code</div>
+              <div id="host-code" class="code-big">----</div>
+            </div>
+            <button id="btn-copy-code" class="btn btn-ghost" style="font-size: 12px; padding: 6px 12px;">Copy</button>
+          </div>
+          <div class="row" style="margin-top: 10px;">
+            <button id="btn-start-game" class="btn btn-amber" disabled>Start Case</button>
+            <span id="host-status" class="status-line">Waiting for Vendor Rep...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="role-box">
+        <h2><span class="role-dot" style="background: var(--laser);"></span> Join — Vendor Rep</h2>
+        <p>Stands behind the 1.5 m line with the live table feed, laser pointer, and blueprint manual. Leaning closer sharpens etchings but risks sterility.</p>
+        <div class="row">
+          <input id="join-code-input" class="room-input" maxlength="4" placeholder="CODE" />
+          <button id="btn-join" class="btn btn-red">Join as Vendor Rep</button>
+        </div>
+        <div id="join-status" class="status-line">Enter the 4-character code from the Nurse laptop.</div>
+      </div>
+    </div>
+
+    <div class="lobby-foot">
+      <div>
+        <strong>Connection:</strong> WebRTC via PeerJS over your shared Wi-Fi (no voice chat; speak directly in the room).
+      </div>
+      <div class="row">
+        <button id="btn-demo-nurse" class="btn btn-ghost" style="font-size: 11px; padding: 5px 10px;">Local Tab Demo: Nurse</button>
+        <button id="btn-demo-rep" class="btn btn-ghost" style="font-size: 11px; padding: 5px 10px;">Local Tab Demo: Rep</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== GAME ==================== -->
+<section id="game" class="hidden">
+  <header class="topbar">
+    <div class="top-group">
+      <span id="hud-role" class="pill pill-teal">Scrub Nurse</span>
+      <span id="hud-case" class="pill">Case 1 / 3</span>
+      <span id="hud-order" class="pill">Order 1 / 3</span>
+    </div>
+    <div class="top-group">
+      <div id="hud-timer" class="timer-box">02:30</div>
+      <span id="hud-breaches" class="pill pill-red">Breaches: 0 / 3</span>
+      <span id="hud-errors" class="pill pill-amber">Errors: 0</span>
+    </div>
+    <div class="top-group">
+      <span id="hud-conn" class="pill" style="font-size: 11px;">Connected</span>
+      <button id="btn-mute" class="btn btn-ghost" style="padding: 5px 10px; font-size: 12px;">Audio: On</button>
+      <button id="btn-leave" class="btn btn-ghost" style="padding: 5px 10px; font-size: 12px;">Lobby</button>
+    </div>
+  </header>
+
+  <div class="surgeon-bar">
+    <div class="surgeon-quote"><span>Surgeon Call-Out</span><strong id="surgeon-text">Ready...</strong></div>
+    <div class="top-group">
+      <div id="runner-ui" class="runner-banner hidden">
+        <span>Runner Peel-Pack:</span>
+        <div class="runner-track"><div id="runner-fill" class="runner-fill"></div></div>
+      </div>
+      <div id="feedback-badge" class="feedback-toast hidden"></div>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- NURSE VIEW -->
+    <div id="nurse-view" class="nurse-layout hidden">
+      <div id="nurse-table-frame" class="table-frame">
+        <div id="nurse-trays" class="trays-grid"></div>
+        <div id="nurse-laser" class="laser-dot hidden"></div>
+        <div id="nurse-blackout" class="blackout-overlay hidden">
+          <h3>REP VIEW OBSCURED</h3>
+          <p>C-arm / circulating staff crossed the 1.5 m line. Rely on memory until visibility returns.</p>
+          <div id="nurse-blackout-sec" style="font-size: 26px; font-weight: 800; color: var(--amber);">7 s</div>
+        </div>
+      </div>
+
+      <div class="assembly-dock">
+        <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); white-space: nowrap;">
+          Assembly Mat<br><span style="color: var(--muted); font-weight: 600;">Exact Order →</span>
+        </div>
+        <div id="mat-slots" class="mat-slots"></div>
+        <div class="dock-actions">
+          <button id="btn-flag-missing" class="btn btn-amber">Flag Missing</button>
+          <button id="btn-clear-mat" class="btn btn-ghost">Clear</button>
+          <button id="btn-submit" class="btn btn-teal">Pass to Surgeon</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REP VIEW -->
+    <div id="rep-view" class="rep-layout hidden">
+      <div class="rep-feed-wrap">
+        <div id="rep-table-frame" class="table-frame rep-interactive">
+          <div id="rep-trays" class="trays-grid"></div>
+          <div id="rep-laser" class="laser-dot hidden"></div>
+          <div id="rep-blackout" class="blackout-overlay hidden">
+            <h3>LINE OF SIGHT BLOCKED</h3>
+            <p>C-arm and circulating staff crossed in front of you. Your blueprint manual stays open — coach verbally from memory.</p>
+            <div id="rep-blackout-sec" style="font-size: 28px; font-weight: 800; color: var(--amber);">7 s</div>
+          </div>
+        </div>
+
+        <div id="rep-mat-bar" class="rep-mat-preview">
+          <strong style="color: var(--text);">On Nurse Mat:</strong>
+          <span id="rep-mat-chips" style="display:flex; gap:6px; flex-wrap:wrap;">Empty</span>
+        </div>
+
+        <div id="distance-panel" class="distance-panel">
+          <div class="dist-readout">
+            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;">Barrier Distance</div>
+            <div id="dist-val" class="dist-val dist-safe">1.65 m</div>
+          </div>
+          <div class="dist-slider-wrap">
+            <input id="dist-slider" type="range" min="1.10" max="2.00" step="0.01" value="1.65" />
+            <div class="dist-labels">
+              <span style="color: var(--red);">1.10 m (BREACH!)</span>
+              <span style="color: var(--amber);">1.50 m Red Line</span>
+              <span style="color: var(--green);">2.00 m (Safe)</span>
+            </div>
+          </div>
+          <div class="risk-bar-wrap">
+            <div style="display:flex; justify-content:space-between; font-size: 10px; font-weight: 700;">
+              <span style="color: var(--muted);">Sterility Risk</span>
+              <span id="risk-pct" style="color: var(--amber);">0%</span>
+            </div>
+            <div class="risk-track"><div id="risk-fill" class="risk-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MANUAL -->
+      <aside class="manual-panel">
+        <div class="manual-head">
+          <h3>Vendor Rep Blueprint Manual</h3>
+          <span id="manual-system" style="font-size: 11px; color: #94a3b8;">Modular Bipolar System</span>
+        </div>
+        <div class="manual-tabs">
+          <button class="manual-tab active" data-tab="order">Active Order</button>
+          <button class="manual-tab" data-tab="compat">Compatibility</button>
+          <button class="manual-tab" data-tab="protocol">M1 / Missing Protocol</button>
+        </div>
+        <div id="manual-body" class="manual-body"></div>
+      </aside>
+    </div>
+  </main>
+</section>
+
+<!-- ==================== DEBRIEF MODAL ==================== -->
+<div id="modal-backdrop" class="hidden">
+  <div class="modal-card">
+    <h2 id="modal-title">Case Complete</h2>
+    <p id="modal-sub" class="modal-sub">Summary</p>
+    <div id="modal-metrics" class="metrics-grid"></div>
+    <div id="modal-impact" class="impact-box"></div>
+    <div class="row" style="justify-content: flex-end;">
+      <button id="btn-modal-lobby" class="btn btn-ghost">Return to Lobby</button>
+      <button id="btn-modal-retry" class="btn btn-amber">Retry Case</button>
+      <button id="btn-modal-next" class="btn btn-teal">Next Case</button>
+    </div>
+    <div id="rep-wait-note" class="hidden" style="margin-top: 10px; font-size: 12px; color: var(--muted); text-align: right;">
+      Waiting for the Scrub Nurse (Host) to start the next action...
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ==================== CONSTANTS & CLINICAL DATA ==================== */
+  const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const PEER_PREFIX = "m15or-";
+  const DEMO_CHANNEL_NAME = "m15or-local-demo-v1";
+
+  const INSTRUMENTS = {
+    // Tray A — Prep & Ring
+    universal_handle: {
+      id: "universal_handle", tray: "A", etch: "UNIV HDL", name: "Universal Handle",
+      note: "Knurled T-bar driver with quick-connect collet", shape: "t_handle"
+    },
+    bipolar_trial_handle: {
+      id: "bipolar_trial_handle", tray: "A", etch: "BPL HDL", name: "Bipolar Trial Handle",
+      note: "Angled threaded sizing adapter", shape: "angled_handle"
+    },
+    head_impactor: {
+      id: "head_impactor", tray: "A", etch: "IMPCT", name: "Head Impactor Adapter",
+      note: "Nylon-domed cylindrical impactor", shape: "impactor"
+    },
+    head_gauge: {
+      id: "head_gauge", tray: "A", etch: "GAUGE", name: "Femoral Head Gauge",
+      note: "Dual-ring acetabular measuring caliper", shape: "gauge"
+    },
+    pe_ring: {
+      id: "pe_ring", tray: "A", etch: "PE-28", name: "PE Safety Retaining Ring (28 mm)",
+      note: "White split polyethylene lock ring for 28 mm heads", shape: "pe_ring"
+    },
+    head_remover: {
+      id: "head_remover", tray: "A", etch: "REM KEY", name: "Head Remover Key",
+      note: "Flat forked disassembly wedge", shape: "remover"
+    },
+
+    // Tray B — Broaches & Necks
+    rasp_9: {
+      id: "rasp_9", tray: "B", etch: "R-09", name: "Femoral Rasp #9",
+      note: "Narrow serrated femoral canal broach", shape: "rasp", sizeMod: 0.85
+    },
+    rasp_10: {
+      id: "rasp_10", tray: "B", etch: "R-10", name: "Femoral Rasp #10",
+      note: "Medium serrated femoral canal broach", shape: "rasp", sizeMod: 1.0
+    },
+    rasp_11: {
+      id: "rasp_11", tray: "B", etch: "R-11", name: "Femoral Rasp #11",
+      note: "Wide serrated femoral canal broach", shape: "rasp", sizeMod: 1.16
+    },
+    trial_neck_short: {
+      id: "trial_neck_short", tray: "B", etch: "NK -4", name: "Trial Neck Short (-4 mm)",
+      note: "Shortened trunnion offset adapter", shape: "neck", offset: -1
+    },
+    trial_neck_std: {
+      id: "trial_neck_std", tray: "B", etch: "NK STD", name: "Trial Neck Standard",
+      note: "Neutral trunnion offset adapter", shape: "neck", offset: 0
+    },
+    trial_neck_high: {
+      id: "trial_neck_high", tray: "B", etch: "NK +4", name: "Trial Neck High Offset (+4 mm)",
+      note: "Extended lateral offset trunnion adapter", shape: "neck", offset: 1
+    },
+
+    // Tray C — Trial Heads & Shells
+    head_trial_28_m3: {
+      id: "head_trial_28_m3", tray: "C", etch: "T28 -3", name: "Trial Head 28 mm (-3 Short)",
+      note: "Blue-anodized trial sphere, recessed taper", shape: "head_trial", collar: -1
+    },
+    head_trial_28_std: {
+      id: "head_trial_28_std", tray: "C", etch: "T28 0", name: "Trial Head 28 mm (STD)",
+      note: "Blue-anodized trial sphere, standard taper", shape: "head_trial", collar: 0
+    },
+    head_trial_28_p3: {
+      id: "head_trial_28_p3", tray: "C", etch: "T28 +3", name: "Trial Head 28 mm (+3 Long)",
+      note: "Blue-anodized trial sphere, extended skirt", shape: "head_trial", collar: 1
+    },
+    shell_trial_43: {
+      id: "shell_trial_43", tray: "C", etch: "TR Ø43", name: "Bipolar Trial Shell 43 mm",
+      note: "Perforated provisional cup, 43 mm outer", shape: "shell_trial", sizeMod: 0.88
+    },
+    shell_trial_44: {
+      id: "shell_trial_44", tray: "C", etch: "TR Ø44", name: "Bipolar Trial Shell 44 mm",
+      note: "Perforated provisional cup, 44 mm outer", shape: "shell_trial", sizeMod: 1.0
+    },
+    shell_trial_45: {
+      id: "shell_trial_45", tray: "C", etch: "TR Ø45", name: "Bipolar Trial Shell 45 mm",
+      note: "Perforated provisional cup, 45 mm outer", shape: "shell_trial", sizeMod: 1.13
+    },
+
+    // Tray D — Final Implants
+    stem_10_cem: {
+      id: "stem_10_cem", tray: "D", etch: "S10 CEM", name: "Final Stem Size 10 (Cemented)",
+      note: "Smooth polished tapered shaft for cement mantle", shape: "stem_cem"
+    },
+    stem_10_unc: {
+      id: "stem_10_unc", tray: "D", etch: "S10 UNC", name: "Final Stem Size 10 (Cementless)",
+      note: "Textured porous proximal collar for press-fit", shape: "stem_unc"
+    },
+    head_28_std: {
+      id: "head_28_std", tray: "D", etch: "H28 STD", name: "Final Head 28 mm (STD)",
+      note: "Mirror steel sphere, matches PE-28 lock ring", shape: "head_final", sizeMod: 0.96, skirt: false
+    },
+    head_28_p3: {
+      id: "head_28_p3", tray: "D", etch: "H28 +3", name: "Final Head 28 mm (+3)",
+      note: "Mirror steel sphere with collar skirt (+3 mm)", shape: "head_final", sizeMod: 0.96, skirt: true
+    },
+    head_32_std: {
+      id: "head_32_std", tray: "D", etch: "H32 STD", name: "Final Head 32 mm (INCOMPATIBLE)",
+      note: "Oversized sphere — will NOT lock inside PE-28 ring", shape: "head_final", sizeMod: 1.24, skirt: false
+    },
+    shell_final_44: {
+      id: "shell_final_44", tray: "D", etch: "BP Ø44", name: "Final Bipolar Shell 44 mm",
+      note: "Mirror-polished outer cobalt-chrome cup", shape: "shell_final"
+    }
+  };
+
+  const TRAY_META = [
+    { key: "A", title: "Tray A · Prep & Lock Ring" },
+    { key: "B", title: "Tray B · Broaches & Necks" },
+    { key: "C", title: "Tray C · Trial Heads & Cups" },
+    { key: "D", title: "Tray D · Final Implants" }
+  ];
+
+  const CASES = [
+    {
+      id: 0,
+      title: "Case 1 · Routine Daytime Hemiarthroplasty",
+      shift: "Day Shift (10:15)",
+      timeLimit: 150,
+      baseBlur: 1.55,
+      heavyGlare: false,
+      fadedEtch: false,
+      blackoutInterval: 0,
+      activeTrayD: ["head_28_std", "head_28_p3", "shell_final_44", "head_32_std"],
+      orders: [
+        {
+          title: "Acetabular Sizing",
+          surgeon: "\"Femoral head is resected. Build the acetabular sizer for 44 millimeters.\"",
+          steps: ["universal_handle", "bipolar_trial_handle", "shell_trial_44"],
+          missingId: null,
+          trapNote: "TR Ø43, TR Ø44, and TR Ø45 sit side by side with small markings. Use your laser pointer on Tray C to verify Ø44 before the Nurse clicks."
+        },
+        {
+          title: "Trial Reduction Stack",
+          surgeon: "\"Canal feels snug at size 10. Pass the trial reduction stack, standard neck.\"",
+          steps: ["rasp_10", "trial_neck_std", "head_trial_28_std", "shell_trial_44"],
+          missingId: null,
+          trapNote: "Order matters: Rasp #10 → Standard Neck → T28 0 → TR Ø44. Watch out for R-09, R-11, and NK +4 sitting directly next to them."
+        },
+        {
+          title: "Final Bipolar Construct",
+          surgeon: "\"Trial reduction looks stable. Build the final 28 millimeter head, ring, 44 shell, and impactor.\"",
+          steps: ["head_28_std", "pe_ring", "shell_final_44", "head_impactor"],
+          missingId: null,
+          trapNote: "TRAP: H32 STD sits next to H28 STD on Tray D. Only 28 mm fits the PE-28 locking ring. Remind the Nurse to finish with IMPCT from Tray A."
+        }
+      ]
+    },
+    {
+      id: 1,
+      title: "Case 2 · Missing Piece & Implant Traps",
+      shift: "Afternoon Add-On (15:40)",
+      timeLimit: 155,
+      baseBlur: 2.05,
+      heavyGlare: true,
+      fadedEtch: true,
+      blackoutInterval: 0,
+      activeTrayD: null,
+      orders: [
+        {
+          title: "Cemented Stem Verification",
+          surgeon: "\"Osteoporotic canal. Verify excised head gauge, broach 10, and pass the cemented size 10 stem.\"",
+          steps: ["head_gauge", "rasp_10", "stem_10_cem"],
+          missingId: null,
+          trapNote: "Look closely at Tray D: S10 CEM has a smooth polished shaft. Do NOT let the Nurse pick S10 UNC (textured porous collar)."
+        },
+        {
+          title: "High-Offset Trial (Missing Piece Event)",
+          surgeon: "\"Joint feels slightly lax with standard neck. Re-trial with High Offset +4 neck and +3 trial head.\"",
+          steps: ["rasp_10", "trial_neck_high", "head_trial_28_p3", "shell_trial_44"],
+          missingId: "trial_neck_high",
+          trapNote: "1-IN-10 TRAY DEFECT: NK +4 is missing from Tray B. Instruct the Nurse to click FLAG MISSING (or the empty slot) to summon a runner peel-pack (4.5 s). Do NOT substitute NK STD."
+        },
+        {
+          title: "Final 28 mm (+3) Assembly",
+          surgeon: "\"Good leg length at +3. Assemble the final 28 millimeter +3 head, PE ring, and 44 shell.\"",
+          steps: ["head_impactor", "head_28_p3", "pe_ring", "shell_final_44"],
+          missingId: null,
+          trapNote: "Sequence flips here: Impactor FIRST (step 1), then H28 +3 (collared skirt — NOT H28 STD and NOT H32 STD), PE-28, and BP Ø44."
+        }
+      ]
+    },
+    {
+      id: 2,
+      title: "Case 3 · Night-Shift Mode (02:30 AM)",
+      shift: "On-Call Emergency (02:30)",
+      timeLimit: 165,
+      baseBlur: 2.35,
+      heavyGlare: true,
+      fadedEtch: true,
+      blackoutInterval: 22,
+      blackoutDuration: 7,
+      activeTrayD: null,
+      orders: [
+        {
+          title: "Template Check (45 vs 44 Trap)",
+          surgeon: "\"02:30 AM and short-staffed. Pre-op template read 45, confirm the 44 millimeter fit first.\"",
+          steps: ["head_gauge", "bipolar_trial_handle", "shell_trial_44"],
+          missingId: null,
+          trapNote: "Heavy steel glare makes Ø43, Ø44, and Ø45 hard to read. Expect C-arm / staff crossings to block your view periodically — brief steps quickly."
+        },
+        {
+          title: "Short-Neck Re-Trial (Missing Piece)",
+          surgeon: "\"Leg looks slightly long. Re-trial with Short -4 neck and -3 trial head on broach 10.\"",
+          steps: ["rasp_10", "trial_neck_short", "head_trial_28_m3", "shell_trial_44"],
+          missingId: "trial_neck_short",
+          trapNote: "MISSING ITEM: NK -4 is empty in Tray B. Have the Nurse click FLAG MISSING immediately, then guide them to T28 -3 (not 0 or +3) and TR Ø44."
+        },
+        {
+          title: "Final Press-Fit Implant",
+          surgeon: "\"Bone stock is solid. Pass final press-fit size 10 stem, 28 STD head, PE ring, and 44 shell.\"",
+          steps: ["stem_10_unc", "head_28_std", "pe_ring", "shell_final_44"],
+          missingId: null,
+          trapNote: "Pick S10 UNC (porous collar — NOT S10 CEM!), then H28 STD (NOT H28 +3, NOT H32 STD), PE-28, and BP Ø44. Keep coaching aloud if the screen drops out."
+        }
+      ]
+    }
+  ];
+
+  /* ==================== SVG INSTRUMENT RENDERER ==================== */
+  function instrumentSVG(id) {
+    const inst = INSTRUMENTS[id];
+    if (!inst) return "";
+    const stroke = "#1e293b";
+    const steel = "#94a3b8";
+    const light = "#e2e8f0";
+
+    switch (inst.shape) {
+      case "t_handle":
+        return `<svg viewBox="0 0 100 60">
+          <rect x="44" y="14" width="12" height="36" rx="4" fill="${steel}" stroke="${stroke}" stroke-width="2"/>
+          <rect x="18" y="8" width="64" height="12" rx="6" fill="#334155" stroke="${stroke}" stroke-width="2"/>
+          <line x1="28" y1="10" x2="28" y2="18" stroke="#64748b" stroke-width="2"/>
+          <line x1="72" y1="10" x2="72" y2="18" stroke="#64748b" stroke-width="2"/>
+          <rect x="40" y="46" width="20" height="8" rx="2" fill="${light}" stroke="${stroke}" stroke-width="2"/>
+        </svg>`;
+      case "angled_handle":
+        return `<svg viewBox="0 0 100 60">
+          <path d="M14 40 L52 40 L72 16 L84 22 L62 49 L14 49 Z" fill="${steel}" stroke="${stroke}" stroke-width="2"/>
+          <rect x="10" y="37" width="24" height="15" rx="4" fill="#475569" stroke="${stroke}" stroke-width="2"/>
+          <circle cx="80" cy="18" r="5" fill="${light}" stroke="${stroke}" stroke-width="2"/>
+        </svg>`;
+      case "impactor":
+        return `<svg viewBox="0 0 100 60">
+          <rect x="14" y="24" width="54" height="12" rx="3" fill="${steel}" stroke="${stroke}" stroke-width="2"/>
+          <path d="M68 15 Q92 30 68 45 Z" fill="#fef3c7" stroke="${stroke}" stroke-width="2"/>
+          <rect x="12" y="20" width="10" height="20" rx="2" fill="#475569" stroke="${stroke}" stroke-width="2"/>
+        </svg>`;
+      case "gauge":
+        return `<svg viewBox="0 0 100 60">
+          <circle cx="28" cy="30" r="16" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <circle cx="28" cy="30" r="10" fill="none" stroke="${steel}" stroke-width="2"/>
+          <line x1="44" y1="30" x2="62" y2="30" stroke="${stroke}" stroke-width="4"/>
+          <circle cx="74" cy="30" r="12" fill="none" stroke="${stroke}" stroke-width="4"/>
+        </svg>`;
+      case "pe_ring":
+        return `<svg viewBox="0 0 100 60">
+          <path d="M68 18 A20 20 0 1 0 68 42" fill="none" stroke="#f8fafc" stroke-width="11" stroke-linecap="round"/>
+          <path d="M68 18 A20 20 0 1 0 68 42" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="67" cy="18" r="3" fill="#475569"/>
+          <circle cx="67" cy="42" r="3" fill="#475569"/>
+        </svg>`;
+      case "remover":
+        return `<svg viewBox="0 0 100 60">
+          <rect x="14" y="25" width="46" height="10" rx="3" fill="${steel}" stroke="${stroke}" stroke-width="2"/>
+          <path d="M60 18 L86 18 L86 26 L68 26 L68 34 L86 34 L86 42 L60 42 Z" fill="${light}" stroke="${stroke}" stroke-width="2"/>
+        </svg>`;
+      case "rasp": {
+        const s = inst.sizeMod || 1;
+        const w = 16 * s;
+        return `<svg viewBox="0 0 100 60">
+          <polygon points="${50 - w * 0.45},54 ${50 + w * 0.45},54 ${50 + w * 1.15},16 ${50 - w * 0.75},10"
+            fill="#64748b" stroke="${stroke}" stroke-width="2"/>
+          <line x1="${50 - w * 0.4}" y1="22" x2="${50 + w * 0.7}" y2="24" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="${50 - w * 0.4}" y1="30" x2="${50 + w * 0.6}" y2="32" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="${50 - w * 0.35}" y1="38" x2="${50 + w * 0.5}" y2="40" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="${50 - w * 0.3}" y1="46" x2="${50 + w * 0.38}" y2="47" stroke="#cbd5e1" stroke-width="2"/>
+          <rect x="44" y="4" width="12" height="9" rx="2" fill="${light}" stroke="${stroke}" stroke-width="1.8"/>
+        </svg>`;
+      }
+      case "neck": {
+        const off = inst.offset || 0;
+        const tipX = 68 + off * 9;
+        return `<svg viewBox="0 0 100 60">
+          <rect x="20" y="34" width="26" height="16" rx="3" fill="${steel}" stroke="${stroke}" stroke-width="2"/>
+          <line x1="42" y1="38" x2="${tipX}" y2="18" stroke="#334155" stroke-width="10" stroke-linecap="round"/>
+          <line x1="42" y1="38" x2="${tipX}" y2="18" stroke="${light}" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="${tipX}" cy="18" r="5" fill="#0f766e" stroke="${stroke}" stroke-width="1.6"/>
+        </svg>`;
+      }
+      case "head_trial": {
+        const collarH = inst.collar === 1 ? 14 : (inst.collar === -1 ? 4 : 9);
+        return `<svg viewBox="0 0 100 60">
+          <rect x="41" y="${42 - collarH * 0.2}" width="18" height="${collarH}" rx="2" fill="#1d4ed8" stroke="${stroke}" stroke-width="2"/>
+          <circle cx="50" cy="24" r="18" fill="#3b82f6" stroke="${stroke}" stroke-width="2"/>
+          <circle cx="44" cy="18" r="5" fill="rgba(255,255,255,0.45)"/>
+        </svg>`;
+      }
+      case "shell_trial": {
+        const s = inst.sizeMod || 1;
+        const rx = 26 * s;
+        return `<svg viewBox="0 0 100 60">
+          <path d="M${50 - rx} 38 A${rx} ${rx * 0.92} 0 0 1 ${50 + rx} 38 Z" fill="#60a5fa" stroke="${stroke}" stroke-width="2"/>
+          <circle cx="40" cy="27" r="2.6" fill="#0f172a"/>
+          <circle cx="50" cy="22" r="2.6" fill="#0f172a"/>
+          <circle cx="60" cy="27" r="2.6" fill="#0f172a"/>
+          <line x1="${50 - rx}" y1="38" x2="${50 + rx}" y2="38" stroke="${stroke}" stroke-width="2.5"/>
+        </svg>`;
+      }
+      case "stem_cem":
+        return `<svg viewBox="0 0 100 60">
+          <path d="M40 54 L46 54 L56 26 L74 14 L67 8 L46 18 L38 52 Z" fill="#f1f5f9" stroke="${stroke}" stroke-width="2"/>
+          <line x1="48" y1="24" x2="43" y2="49" stroke="#cbd5e1" stroke-width="2.2"/>
+        </svg>`;
+      case "stem_unc":
+        return `<svg viewBox="0 0 100 60">
+          <path d="M40 54 L46 54 L56 26 L74 14 L67 8 L46 18 L38 52 Z" fill="#cbd5e1" stroke="${stroke}" stroke-width="2"/>
+          <path d="M45 19 L62 12 L55 31 L41 33 Z" fill="#475569" stroke="${stroke}" stroke-width="1.5"/>
+          <circle cx="48" cy="23" r="1.4" fill="#cbd5e1"/>
+          <circle cx="53" cy="21" r="1.4" fill="#cbd5e1"/>
+          <circle cx="49" cy="28" r="1.4" fill="#cbd5e1"/>
+        </svg>`;
+      case "head_final": {
+        const r = 17 * (inst.sizeMod || 1);
+        return `<svg viewBox="0 0 100 60">
+          ${inst.skirt ? `<rect x="${50 - r * 0.45}" y="38" width="${r * 0.9}" height="12" rx="2" fill="#94a3b8" stroke="${stroke}" stroke-width="2"/>` : ""}
+          <circle cx="50" cy="26" r="${r}" fill="url(#metalGrad)" stroke="${stroke}" stroke-width="2"/>
+          <circle cx="${50 - r * 0.35}" cy="${26 - r * 0.35}" r="${r * 0.28}" fill="rgba(255,255,255,0.7)"/>
+          <defs>
+            <radialGradient id="metalGrad" cx="35%" cy="35%" r="70%">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="65%" stop-color="#94a3b8"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </radialGradient>
+          </defs>
+        </svg>`;
+      }
+      case "shell_final":
+        return `<svg viewBox="0 0 100 60">
+          <path d="M22 42 A28 27 0 0 1 78 42 Z" fill="#e2e8f0" stroke="${stroke}" stroke-width="2"/>
+          <path d="M28 40 A22 21 0 0 1 72 40" fill="none" stroke="#94a3b8" stroke-width="4"/>
+          <path d="M36 24 Q44 19 52 22" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="22" y1="42" x2="78" y2="42" stroke="${stroke}" stroke-width="3"/>
+        </svg>`;
+      default:
+        return "";
+    }
+  }
+
+  /* ==================== AUDIO SYNTH (NO EXTERNAL FILES) ==================== */
+  let audioCtx = null;
+  let muted = false;
+
+  function beep(freq = 440, dur = 0.08, type = "sine", vol = 0.08) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + dur);
+    } catch (_) { /* ignore audio policy errors */ }
+  }
+
+  const sfx = {
+    pick: () => beep(660, 0.055, "triangle", 0.07),
+    remove: () => beep(320, 0.05, "triangle", 0.05),
+    good: () => { beep(523, 0.09, "sine", 0.09); setTimeout(() => beep(784, 0.16, "sine", 0.09), 90); },
+    bad: () => { beep(190, 0.18, "sawtooth", 0.09); setTimeout(() => beep(150, 0.22, "sawtooth", 0.08), 110); },
+    alarm: () => { beep(880, 0.12, "square", 0.07); setTimeout(() => beep(440, 0.22, "square", 0.08), 130); },
+    warnTick: () => beep(720, 0.04, "sine", 0.03),
+    deliver: () => { beep(587, 0.08, "sine", 0.07); setTimeout(() => beep(880, 0.1, "sine", 0.07), 80); }
+  };
+
+  /* ==================== NETWORK / STATE ==================== */
+  let role = null;           // "nurse" | "rep"
+  let transport = null;      // "peer" | "bc"
+  let peer = null;
+  let conn = null;
+  let bc = null;
+  let connected = false;
+  let roomCode = "";
+
+  // Authoritative game state (owned by Nurse)
+  let state = {
+    phase: "lobby",          // "lobby" | "playing" | "case_end" | "case_fail"
+    caseIndex: 0,
+    orderIndex: 0,
+    timeLeft: 150,
+    elapsed: 0,
+    delayPenalty: 0,
+    breaches: 0,
+    errors: 0,
+    firstPassOrders: 0,
+    orderHadError: false,
+    missingState: "idle",    // "idle" | "waiting" | "delivered"
+    runnerProgress: 0,
+    missingFlaggedCount: 0,
+    mat: [],
+    blackoutLeft: 0,
+    nextBlackoutAt: 0,
+    feedback: "",
+    feedbackKind: "info",
+    feedbackSeq: 0,
+    breachSeq: 0,
+    soundSeq: 0,
+    lastSound: ""
+  };
+
+  // Rep local interactive state
+  let repDist = 1.65;
+  let repRisk = 0;
+  let repLockoutUntil = 0;
+  let lastHandledBreachSeq = 0;
+  let lastHandledSoundSeq = 0;
+  let manualTab = "order";
+  let laserLastSent = 0;
+  let warnTickAccum = 0;
+
+  // Timers
+  let loopInterval = null;
+  let lastTickTs = 0;
+  let syncAccum = 0;
+  let repLoopInterval = null;
+  let repLastTs = 0;
+
+  /* ==================== DOM REFS ==================== */
+  const $ = (id) => document.getElementById(id);
+
+  function randomCode() {
+    let s = "";
+    for (let i = 0; i < 4; i++) {
+      s += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+    }
+    return s;
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function sendMsg(msg) {
+    if (transport === "peer" && conn && conn.open) {
+      conn.send(msg);
+    } else if (transport === "bc" && bc) {
+      bc.postMessage(msg);
+    }
+  }
+
+  function setConnStatus(ok, label) {
+    connected = ok;
+    const pill = $("hud-conn");
+    pill.textContent = label || (ok ? "Connected" : "Disconnected");
+    pill.style.color = ok ? "var(--green)" : "var(--red)";
+    pill.style.borderColor = ok ? "#166534" : "#7f1d1d";
+  }
+
+  /* ==================== PEERJS & BROADCASTCHANNEL ==================== */
+  function hostWithPeerJS() {
+    if (typeof Peer === "undefined") {
+      $("host-code-area").classList.remove("hidden");
+      $("host-status").textContent = "PeerJS unavailable (offline). Use Local Tab Demo.";
+      $("host-status").className = "status-line status-err";
+      return;
+    }
+    role = "nurse";
+    transport = "peer";
+    roomCode = randomCode();
+    $("host-code-area").classList.remove("hidden");
+    $("host-code").textContent = roomCode;
+    $("host-status").textContent = "Opening room on signaling server...";
+    $("host-status").className = "status-line status-warn";
+
+    if (peer) peer.destroy();
+    peer = new Peer(PEER_PREFIX + roomCode, {
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:global.stun.twilio.com:3478" }
+        ]
+      }
+    });
+
+    peer.on("open", () => {
+      $("host-status").textContent = "Waiting for Vendor Rep to enter code...";
+      $("host-status").className = "status-line";
+    });
+
+    peer.on("connection", (c) => {
+      if (conn && conn.open) conn.close();
+      conn = c;
+      bindPeerConnection(conn);
+    });
+
+    peer.on("error", (err) => {
+      if (err.type === "unavailable-id") {
+        hostWithPeerJS();
+      } else {
+        $("host-status").textContent = `Connection issue (${err.type}). Check Wi-Fi or retry.`;
+        $("host-status").className = "status-line status-err";
+      }
+    });
+  }
+
+  function joinWithPeerJS() {
+    if (typeof Peer === "undefined") {
+      $("join-status").textContent = "PeerJS unavailable (offline). Use Local Tab Demo.";
+      $("join-status").className = "status-line status-err";
+      return;
+    }
+    const code = $("join-code-input").value.trim().toUpperCase();
+    if (code.length !== 4) {
+      $("join-status").textContent = "Please enter all 4 characters.";
+      $("join-status").className = "status-line status-err";
+      return;
+    }
+    role = "rep";
+    transport = "peer";
+    roomCode = code;
+    $("join-status").textContent = `Connecting to ${code}...`;
+    $("join-status").className = "status-line status-warn";
+
+    if (peer) peer.destroy();
+    peer = new Peer({
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:global.stun.twilio.com:3478" }
+        ]
+      }
+    });
+
+    peer.on("open", () => {
+      conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+      bindPeerConnection(conn);
+    });
+
+    peer.on("error", (err) => {
+      $("join-status").textContent = `Failed (${err.type}). Check room code and Wi-Fi.`;
+      $("join-status").className = "status-line status-err";
+    });
+  }
+
+  function bindPeerConnection(c) {
+    c.on("open", () => {
+      setConnStatus(true, `Linked: ${roomCode}`);
+      if (role === "nurse") {
+        $("host-status").textContent = "Vendor Rep connected! Ready to start.";
+        $("host-status").className = "status-line status-ok";
+        $("btn-start-game").disabled = false;
+        sendMsg({ type: "state", state });
+      } else {
+        $("join-status").textContent = "Connected! Waiting for Nurse to start the case...";
+        $("join-status").className = "status-line status-ok";
+        sendMsg({ type: "hello" });
+      }
+    });
+    c.on("data", handleIncoming);
+    c.on("close", () => {
+      setConnStatus(false, "Partner Disconnected");
+      if (role === "nurse") {
+        $("host-status").textContent = "Vendor Rep disconnected.";
+        $("host-status").className = "status-line status-err";
+        $("btn-start-game").disabled = true;
+      }
+    });
+  }
+
+  function startDemo(demoRole) {
+    role = demoRole;
+    transport = "bc";
+    roomCode = "DEMO";
+    if (bc) bc.close();
+    bc = new BroadcastChannel(DEMO_CHANNEL_NAME);
+    bc.onmessage = (e) => handleIncoming(e.data);
+    setConnStatus(true, "Local Demo");
+
+    if (role === "nurse") {
+      $("host-code-area").classList.remove("hidden");
+      $("host-code").textContent = "DEMO";
+      $("host-status").textContent = "Open Local Tab Demo: Rep in another tab, or start solo.";
+      $("host-status").className = "status-line status-ok";
+      $("btn-start-game").disabled = false;
+      sendMsg({ type: "nurse_here" });
+    } else {
+      $("join-status").textContent = "Demo Rep tab ready. Waiting for Nurse tab to start...";
+      $("join-status").className = "status-line status-ok";
+      sendMsg({ type: "hello" });
+    }
+  }
+
+  function handleIncoming(msg) {
+    if (!msg || !msg.type) return;
+
+    if (role === "nurse") {
+      if (msg.type === "hello") {
+        setConnStatus(true, `Linked: ${roomCode}`);
+        $("btn-start-game").disabled = false;
+        sendMsg({ type: "state", state });
+      } else if (msg.type === "laser") {
+        renderLaser("nurse-laser", "nurse-table-frame", msg.nx, msg.ny, msg.active && state.blackoutLeft <= 0, msg.pulse);
+      } else if (msg.type === "breach" && state.phase === "playing") {
+        triggerBreach();
+      }
+    } else if (role === "rep") {
+      if (msg.type === "state") {
+        applyStateAsRep(msg.state);
+      } else if (msg.type === "nurse_here") {
+        sendMsg({ type: "hello" });
+      }
+    }
+  }
+
+  /* ==================== GAME LOGIC (NURSE AUTHORITATIVE) ==================== */
+  function startCase(caseIdx) {
+    const c = CASES[caseIdx];
+    state = {
+      phase: "playing",
+      caseIndex: caseIdx,
+      orderIndex: 0,
+      timeLeft: c.timeLimit,
+      elapsed: 0,
+      delayPenalty: 0,
+      breaches: 0,
+      errors: 0,
+      firstPassOrders: 0,
+      orderHadError: false,
+      missingState: "idle",
+      runnerProgress: 0,
+      missingFlaggedCount: 0,
+      mat: [],
+      blackoutLeft: 0,
+      nextBlackoutAt: c.blackoutInterval > 0 ? 18 : 0,
+      feedback: `${c.shift} — Ready`,
+      feedbackKind: "info",
+      feedbackSeq: state.feedbackSeq + 1,
+      breachSeq: 0,
+      soundSeq: state.soundSeq + 1,
+      lastSound: "deliver"
+    };
+
+    enterGameScreen();
+    renderAll();
+    sendMsg({ type: "state", state });
+
+    clearInterval(loopInterval);
+    lastTickTs = performance.now();
+    syncAccum = 0;
+    loopInterval = setInterval(nurseTick, 100);
+  }
+
+  function nurseTick() {
+    if (state.phase !== "playing") return;
+    const now = performance.now();
+    const dt = Math.min(0.4, (now - lastTickTs) / 1000);
+    lastTickTs = now;
+
+    state.elapsed += dt;
+    state.timeLeft -= dt;
+
+    // Runner peel-pack timer (4.5 seconds)
+    if (state.missingState === "waiting") {
+      state.runnerProgress += dt / 4.5;
+      if (state.runnerProgress >= 1) {
+        state.runnerProgress = 1;
+        state.missingState = "delivered";
+        setFeedback("Backup peel-pack arrived in tray!", "good", "deliver");
+        renderTrays("nurse-trays", true);
+      }
+    }
+
+    // Night-Shift blackout events
+    const c = CASES[state.caseIndex];
+    if (c.blackoutInterval > 0) {
+      if (state.blackoutLeft > 0) {
+        state.blackoutLeft = Math.max(0, state.blackoutLeft - dt);
+        if (state.blackoutLeft === 0) {
+          setFeedback("Rep visibility restored.", "info", "");
+        }
+      } else if (state.elapsed >= state.nextBlackoutAt) {
+        state.blackoutLeft = c.blackoutDuration;
+        state.nextBlackoutAt = state.elapsed + c.blackoutInterval + c.blackoutDuration;
+        setFeedback("C-arm crossing — Rep view blocked!", "bad", "bad");
+        $("nurse-laser").classList.add("hidden");
+      }
+    }
+
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      state.phase = "case_fail";
+      setFeedback("Case timer expired.", "bad", "alarm");
+      clearInterval(loopInterval);
+      renderAll();
+      sendMsg({ type: "state", state });
+      return;
+    }
+
+    updateHUD();
+    syncAccum += dt;
+    if (syncAccum >= 0.2) {
+      syncAccum = 0;
+      sendMsg({ type: "state", state });
+    }
+  }
+
+  function setFeedback(text, kind, sound) {
+    state.feedback = text;
+    state.feedbackKind = kind;
+    state.feedbackSeq += 1;
+    if (sound) {
+      state.lastSound = sound;
+      state.soundSeq += 1;
+      if (sfx[sound]) sfx[sound]();
+    }
+    showFeedback(text, kind);
+  }
+
+  function triggerBreach() {
+    state.breaches += 1;
+    state.delayPenalty += 12;
+    state.timeLeft = Math.max(0, state.timeLeft - 12);
+    state.breachSeq += 1;
+    setFeedback("M1 STERILITY BREACH! Rep crossed 1.5 m (-12 s)", "bad", "alarm");
+    flashBreach();
+
+    if (state.breaches >= 3) {
+      state.phase = "case_fail";
+      clearInterval(loopInterval);
+    }
+    renderAll();
+    sendMsg({ type: "state", state });
+  }
+
+  function isSlotActiveInCase(id) {
+    const c = CASES[state.caseIndex];
+    const inst = INSTRUMENTS[id];
+    if (inst.tray !== "D" || !c.activeTrayD) return true;
+    return c.activeTrayD.includes(id);
+  }
+
+  function isItemCurrentlyMissing(id) {
+    const order = CASES[state.caseIndex].orders[state.orderIndex];
+    return order && order.missingId === id && state.missingState !== "delivered";
+  }
+
+  function onNurseClickSlot(id) {
+    if (role !== "nurse" || state.phase !== "playing") return;
+    if (!isSlotActiveInCase(id)) return;
+    if (isItemCurrentlyMissing(id)) {
+      flagMissingPiece();
+      return;
+    }
+
+    const order = CASES[state.caseIndex].orders[state.orderIndex];
+    const existingIdx = state.mat.indexOf(id);
+    if (existingIdx !== -1) {
+      state.mat.splice(existingIdx, 1);
+      sfx.remove();
+    } else if (state.mat.length < order.steps.length) {
+      state.mat.push(id);
+      sfx.pick();
+    } else {
+      setFeedback("Assembly mat is full — clear or pass.", "info", "");
+    }
+    renderTrays("nurse-trays", true);
+    renderMat();
+    sendMsg({ type: "state", state });
+  }
+
+  function flagMissingPiece() {
+    if (role !== "nurse" || state.phase !== "playing") return;
+    const order = CASES[state.caseIndex].orders[state.orderIndex];
+    if (!order.missingId) {
+      state.delayPenalty += 3;
+      state.timeLeft = Math.max(0, state.timeLeft - 3);
+      setFeedback("No missing item in this order (-3 s).", "info", "bad");
+      sendMsg({ type: "state", state });
+      return;
+    }
+    if (state.missingState === "idle") {
+      state.missingState = "waiting";
+      state.runnerProgress = 0;
+      state.missingFlaggedCount += 1;
+      setFeedback("Circulating runner retrieving sterile peel-pack...", "info", "pick");
+      sendMsg({ type: "state", state });
+      updateHUD();
+    }
+  }
+
+  function submitMat() {
+    if (role !== "nurse" || state.phase !== "playing") return;
+    const order = CASES[state.caseIndex].orders[state.orderIndex];
+    if (state.mat.length !== order.steps.length) {
+      setFeedback(`Need ${order.steps.length} pieces in exact order.`, "info", "bad");
+      sendMsg({ type: "state", state });
+      return;
+    }
+
+    const exactMatch = order.steps.every((reqId, idx) => state.mat[idx] === reqId);
+    if (exactMatch) {
+      if (!state.orderHadError) state.firstPassOrders += 1;
+      if (state.orderIndex + 1 < CASES[state.caseIndex].orders.length) {
+        state.orderIndex += 1;
+        state.mat = [];
+        state.missingState = "idle";
+        state.runnerProgress = 0;
+        state.orderHadError = false;
+        setFeedback("Order accepted! Next call-out ready.", "good", "good");
+      } else {
+        state.phase = "case_end";
+        clearInterval(loopInterval);
+        setFeedback("Case completed cleanly!", "good", "good");
+      }
+    } else {
+      state.errors += 1;
+      state.orderHadError = true;
+      state.delayPenalty += 10;
+      state.timeLeft = Math.max(0, state.timeLeft - 10);
+
+      const sameSet = [...state.mat].sort().join(",") === [...order.steps].sort().join(",");
+      const msg = sameSet
+        ? "Right pieces, WRONG assembly order! (-10 s)"
+        : "Wrong instrument or size handed off! (-10 s)";
+      state.mat = [];
+      setFeedback(msg, "bad", "bad");
+    }
+
+    renderAll();
+    sendMsg({ type: "state", state });
+  }
+
+  /* ==================== REP STATE SYNC & DISTANCE LOOP ==================== */
+  function applyStateAsRep(incoming) {
+    const prevPhase = state.phase;
+    const prevOrder = state.orderIndex;
+    const prevCase = state.caseIndex;
+    const prevMissing = state.missingState;
+    const prevMat = state.mat.join(",");
+    state = incoming;
+
+    if (prevPhase === "lobby" && state.phase === "playing") {
+      enterGameScreen();
+      startRepLoop();
+    }
+
+    if (state.breachSeq > lastHandledBreachSeq) {
+      lastHandledBreachSeq = state.breachSeq;
+      flashBreach();
+      repDist = 1.78;
+      repRisk = 0;
+      repLockoutUntil = performance.now() + 2600;
+      $("dist-slider").value = "1.78";
+    }
+
+    if (state.soundSeq > lastHandledSoundSeq) {
+      lastHandledSoundSeq = state.soundSeq;
+      if (state.lastSound && sfx[state.lastSound]) sfx[state.lastSound]();
+    }
+
+    if (
+      prevCase !== state.caseIndex ||
+      prevOrder !== state.orderIndex ||
+      prevMissing !== state.missingState ||
+      prevMat !== state.mat.join(",") ||
+      prevPhase !== state.phase
+    ) {
+      renderAll();
+    } else {
+      updateHUD();
+    }
+  }
+
+  function startRepLoop() {
+    clearInterval(repLoopInterval);
+    repLastTs = performance.now();
+    repLoopInterval = setInterval(() => {
+      if (role !== "rep" || state.phase !== "playing") return;
+      const now = performance.now();
+      const dt = Math.min(0.25, (now - repLastTs) / 1000);
+      repLastTs = now;
+
+      if (now < repLockoutUntil) {
+        repDist = Math.max(repDist, 1.75);
+        $("dist-slider").value = repDist.toFixed(2);
+      }
+
+      if (repDist < 1.5) {
+        const depth = (1.5 - repDist) / 0.4; // 0..1
+        repRisk = Math.min(100, repRisk + (30 + depth * 40) * dt);
+        warnTickAccum += dt;
+        if (warnTickAccum > 0.35) {
+          warnTickAccum = 0;
+          sfx.warnTick();
+        }
+        if (repRisk >= 100) {
+          repRisk = 0;
+          repDist = 1.78;
+          repLockoutUntil = now + 2600;
+          $("dist-slider").value = "1.78";
+          sendMsg({ type: "breach" });
+        }
+      } else {
+        repRisk = Math.max(0, repRisk - 30 * dt);
+        warnTickAccum = 0;
+      }
+
+      applyRepVisuals();
+    }, 60);
+  }
+
+  function applyRepVisuals() {
+    const c = CASES[state.caseIndex];
+    const sliderEl = $("dist-slider");
+    sliderEl.disabled = performance.now() < repLockoutUntil;
+
+    const valEl = $("dist-val");
+    valEl.textContent = `${repDist.toFixed(2)} m`;
+    const isDanger = repDist < 1.5;
+    valEl.className = "dist-val " + (isDanger ? "dist-warn" : "dist-safe");
+    $("distance-panel").classList.toggle("danger", isDanger);
+    $("rep-table-frame").classList.toggle("breaching-border", isDanger);
+
+    $("risk-pct").textContent = `${Math.round(repRisk)}%`;
+    $("risk-fill").style.width = `${Math.min(100, repRisk)}%`;
+
+    let blurPx = 0;
+    if (repDist >= 1.5) {
+      const t = (repDist - 1.5) / 0.5; // 0 at 1.50m, 1 at 2.00m
+      blurPx = c.baseBlur * (0.55 + t * 0.95);
+    }
+    $("rep-trays").style.filter = `blur(${blurPx.toFixed(2)}px)`;
+  }
+
+  /* ==================== RENDERING ==================== */
+  function enterGameScreen() {
+    $("lobby").classList.add("hidden");
+    $("game").classList.remove("hidden");
+    $("hud-role").textContent = role === "nurse" ? "Scrub Nurse · Sterile Field" : "Vendor Rep · Behind 1.5 m Line";
+    $("hud-role").className = "pill " + (role === "nurse" ? "pill-teal" : "pill-red");
+    $("nurse-view").classList.toggle("hidden", role !== "nurse");
+    $("rep-view").classList.toggle("hidden", role !== "rep");
+    $("modal-backdrop").classList.add("hidden");
+  }
+
+  function renderAll() {
+    updateHUD();
+    if (role === "nurse") {
+      renderTrays("nurse-trays", true);
+      renderMat();
+      $("nurse-table-frame").classList.toggle("glare-heavy", CASES[state.caseIndex].heavyGlare);
+    } else {
+      renderTrays("rep-trays", false);
+      renderRepMatChips();
+      renderManual();
+      $("rep-table-frame").classList.toggle("glare-heavy", CASES[state.caseIndex].heavyGlare);
+      applyRepVisuals();
+    }
+
+    if (state.phase === "case_end" || state.phase === "case_fail") {
+      showDebrief();
+    } else {
+      $("modal-backdrop").classList.add("hidden");
+    }
+  }
+
+  function updateHUD() {
+    const c = CASES[state.caseIndex];
+    const order = c.orders[state.orderIndex];
+    $("hud-case").textContent = `Case ${state.caseIndex + 1} / ${CASES.length}`;
+    $("hud-order").textContent = `Order ${state.orderIndex + 1} / ${c.orders.length}`;
+
+    const timerEl = $("hud-timer");
+    timerEl.textContent = formatTime(state.timeLeft);
+    timerEl.classList.toggle("timer-low", state.timeLeft <= 25 && state.phase === "playing");
+
+    $("hud-breaches").textContent = `Breaches: ${state.breaches} / 3`;
+    $("hud-errors").textContent = `Errors: ${state.errors}`;
+    $("surgeon-text").textContent = order ? order.surgeon : "";
+
+    const runnerEl = $("runner-ui");
+    if (state.missingState === "waiting") {
+      runnerEl.classList.remove("hidden");
+      $("runner-fill").style.width = `${Math.round(state.runnerProgress * 100)}%`;
+    } else {
+      runnerEl.classList.add("hidden");
+    }
+
+    const nurseBlack = $("nurse-blackout");
+    const repBlack = $("rep-blackout");
+    const isBlackout = state.blackoutLeft > 0;
+    nurseBlack.classList.toggle("hidden", !isBlackout || role !== "nurse");
+    repBlack.classList.toggle("hidden", !isBlackout || role !== "rep");
+    if (isBlackout) {
+      const sText = `${Math.ceil(state.blackoutLeft)} s`;
+      $("nurse-blackout-sec").textContent = sText;
+      $("rep-blackout-sec").textContent = sText;
+      $("nurse-laser").classList.add("hidden");
+      $("rep-laser").classList.add("hidden");
+    }
+
+    if (state.feedback) showFeedback(state.feedback, state.feedbackKind);
+  }
+
+  function showFeedback(text, kind) {
+    const el = $("feedback-badge");
+    el.textContent = text;
+    el.className = "feedback-toast " + (kind === "good" ? "fb-good" : kind === "bad" ? "fb-bad" : "fb-info");
+  }
+
+  function flashBreach() {
+    const f = $("breach-flash");
+    f.classList.add("show");
+    setTimeout(() => f.classList.remove("show"), 320);
+  }
+
+  function renderTrays(containerId, interactive) {
+    const wrap = $(containerId);
+    wrap.innerHTML = "";
+    const c = CASES[state.caseIndex];
+    const order = c.orders[state.orderIndex];
+
+    TRAY_META.forEach((tm) => {
+      const trayEl = document.createElement("div");
+      trayEl.className = "tray";
+      trayEl.innerHTML = `<div class="tray-title"><span>${tm.title}</span></div>`;
+
+      const slotsEl = document.createElement("div");
+      slotsEl.className = "slots-grid";
+
+      Object.values(INSTRUMENTS)
+        .filter((inst) => inst.tray === tm.key)
+        .forEach((inst) => {
+          const active = isSlotActiveInCase(inst.id);
+          const missing = order.missingId === inst.id && state.missingState !== "delivered";
+          const delivered = order.missingId === inst.id && state.missingState === "delivered";
+          const pickedIdx = state.mat.indexOf(inst.id);
+
+          const slot = document.createElement("div");
+          slot.className = "slot";
+          if (interactive && active) slot.classList.add("nurse-slot");
+          if (!active) slot.classList.add("slot-inactive");
+          if (missing) slot.classList.add("slot-missing");
+          if (delivered) slot.classList.add("slot-delivered");
+          if (pickedIdx !== -1 && interactive) slot.classList.add("slot-picked");
+
+          if (missing) {
+            slot.innerHTML = `<div class="missing-label">MISSING<br>${state.missingState === "waiting" ? "IN TRANSIT" : "EMPTY SLOT"}</div>`;
+          } else {
+            slot.innerHTML = `
+              ${delivered ? `<span class="peel-badge">PEEL-PACK</span>` : ""}
+              ${pickedIdx !== -1 && interactive ? `<span class="order-num-badge">${pickedIdx + 1}</span>` : ""}
+              <div class="slot-svg">${active ? instrumentSVG(inst.id) : ""}</div>
+              <div class="etch ${c.fadedEtch ? "etch-faded" : ""}">${active ? inst.etch : "---"}</div>
+            `;
+          }
+
+          if (interactive && active) {
+            slot.addEventListener("click", () => onNurseClickSlot(inst.id));
+          }
+          slotsEl.appendChild(slot);
+        });
+
+      trayEl.appendChild(slotsEl);
+      wrap.appendChild(trayEl);
+    });
+  }
+
+  function renderMat() {
+    const order = CASES[state.caseIndex].orders[state.orderIndex];
+    const wrap = $("mat-slots");
+    wrap.innerHTML = "";
+    for (let i = 0; i < order.steps.length; i++) {
+      if (i > 0) {
+        const arrow = document.createElement("span");
+        arrow.className = "mat-arrow";
+        arrow.textContent = "→";
+        wrap.appendChild(arrow);
+      }
+      const slot = document.createElement("div");
+      const id = state.mat[i];
+      slot.className = "mat-slot" + (id ? " filled" : "");
+      if (id) {
+        const inst = INSTRUMENTS[id];
+        slot.innerHTML = `
+          <span class="mat-slot-idx">${i + 1}</span>
+          <div class="slot-svg" style="height:40px;">${instrumentSVG(id)}</div>
+          <div class="etch" style="color: #99f6e4; text-shadow:none; font-size:9.5px;">${inst.etch}</div>
+        `;
+        slot.addEventListener("click", () => {
+          state.mat.splice(i, 1);
+          sfx.remove();
+          renderTrays("nurse-trays", true);
+          renderMat();
+          sendMsg({ type: "state", state });
+        });
+      } else {
+        slot.innerHTML = `<span class="mat-slot-idx">${i + 1}</span><span style="font-size:10px; color:#3f647a;">Empty</span>`;
+      }
+      wrap.appendChild(slot);
+    }
+  }
+
+  function renderRepMatChips() {
+    const wrap = $("rep-mat-chips");
+    if (state.mat.length === 0) {
+      wrap.textContent = "Empty";
+      return;
+    }
+    wrap.innerHTML = state.mat
+      .map((id, idx) => `<span class="rep-mat-chip">${idx + 1}. ${INSTRUMENTS[id].etch}</span>`)
+      .join("");
+  }
+
+  function renderManual() {
+    const body = $("manual-body");
+    const c = CASES[state.caseIndex];
+    const order = c.orders[state.orderIndex];
+
+    if (manualTab === "order") {
+      const stepsHtml = order.steps.map((id, idx) => {
+        const inst = INSTRUMENTS[id];
+        const isMiss = order.missingId === id;
+        return `
+          <div class="step-card ${isMiss && state.missingState !== "delivered" ? "step-missing" : ""}">
+            <div class="step-num">${idx + 1}</div>
+            <div class="step-svg">${instrumentSVG(id)}</div>
+            <div class="step-info">
+              <div class="step-name">${inst.name}</div>
+              <div class="step-meta">
+                <span class="step-code">${inst.etch}</span>
+                <span>Tray ${inst.tray}</span>
+                ${isMiss ? `<strong style="color:#dc2626; margin-left:6px;">${state.missingState === "delivered" ? "PEEL-PACK DELIVERED" : "CHECK MISSING!"}</strong>` : ""}
+              </div>
+              <div class="step-meta">${inst.note}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      body.innerHTML = `
+        <div style="font-size: 12px; color:#475569; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">
+          ${c.title} — Order ${state.orderIndex + 1}: ${order.title}
+        </div>
+        ${stepsHtml}
+        <div class="trap-box"><strong>Rep Guidance & Traps:</strong> ${order.trapNote}</div>
+      `;
+    } else if (manualTab === "compat") {
+      body.innerHTML = `
+        <table class="compat-table">
+          <thead><tr><th>Component</th><th>Valid Match</th><th>Common Trap</th></tr></thead>
+          <tbody>
+            <tr><td><strong>PE-28 Lock Ring</strong></td><td>28 mm heads only (H28 STD / H28 +3)</td><td>H32 STD will NOT lock inside PE-28</td></tr>
+            <tr><td><strong>Femoral Stem</strong></td><td>CEM = smooth glossy shaft<br>UNC = porous matte collar</td><td>Identical size 10 silhouette at distance</td></tr>
+            <tr><td><strong>Trial Cups</strong></td><td>TR Ø43 / Ø44 / Ø45</td><td>Nearly identical outer rings under glare</td></tr>
+            <tr><td><strong>Trial Necks</strong></td><td>NK -4 (short), NK STD, NK +4 (high)</td><td>Check neck taper arm length on Tray B</td></tr>
+            <tr><td><strong>Broaches</strong></td><td>R-09 / R-10 / R-11</td><td>Narrow vs. wide tooth profile</td></tr>
+          </tbody>
+        </table>
+      `;
+    } else {
+      body.innerHTML = `
+        <ol class="protocol-list">
+          <li><strong>The 1.5-Meter Sterile Barrier (M1):</strong> Remain at or beyond <code>1.50 m</code>. Scrolling or dragging closer clears etching blur but fills your sterility risk meter. At <code>100%</code>, a breach fires (<code>-12 s</code> delay, mandatory step-back). Three breaches abort the case.</li>
+          <li><strong>Missing Tray Piece (1-in-10 Event):</strong> Never substitute a wrong size. Tell the Scrub Nurse to click <strong>Flag Missing</strong> (or click the empty red slot) to summon a circulating runner peel-pack (<code>4.5 s</code> wait).</li>
+          <li><strong>Night-Shift Dropouts:</strong> During Case 3, C-arm or staff crossings obscure your live view and laser for <code>7 s</code>. Your blueprint manual stays readable so you can continue guiding aloud.</li>
+          <li><strong>Laser Control:</strong> Hover to aim your red dot on the Nurse's back table. Left-click to emit a ping ring on a specific instrument slot.</li>
+        </ol>
+      `;
+    }
+  }
+
+  function renderLaser(dotId, frameId, nx, ny, visible, pulse) {
+    const dot = $(dotId);
+    if (!visible) {
+      dot.classList.add("hidden");
+      return;
+    }
+    const frame = $(frameId);
+    const x = nx * frame.clientWidth;
+    const y = ny * frame.clientHeight;
+    dot.style.left = `${x}px`;
+    dot.style.top = `${y}px`;
+    dot.classList.remove("hidden");
+
+    if (pulse) {
+      const ring = document.createElement("div");
+      ring.className = "laser-pulse-ring";
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      frame.appendChild(ring);
+      setTimeout(() => ring.remove(), 580);
+    }
+  }
+
+  function showDebrief() {
+    const c = CASES[state.caseIndex];
+    const won = state.phase === "case_end";
+    $("modal-backdrop").classList.remove("hidden");
+    $("modal-title").textContent = won ? "Case Completed" : "Case Aborted";
+    $("modal-title").style.color = won ? "var(--teal)" : "var(--red)";
+    $("modal-sub").textContent = won
+      ? `${c.title} cleared with ${formatTime(state.timeLeft)} remaining.`
+      : (state.breaches >= 3
+        ? "Sterile field compromised three times (M1 limit reached)."
+        : "Surgical countdown expired before all orders were handed off.");
+
+    const acc = Math.round((state.firstPassOrders / c.orders.length) * 100);
+    $("modal-metrics").innerHTML = `
+      <div class="metric"><div class="metric-val">${Math.round(state.elapsed)}s</div><div class="metric-lbl">Case Time</div></div>
+      <div class="metric"><div class="metric-val">${acc}%</div><div class="metric-lbl">First-Pass Accuracy</div></div>
+      <div class="metric"><div class="metric-val ${state.breaches > 0 ? "bad" : ""}">${state.breaches}</div><div class="metric-lbl">M1 Breaches</div></div>
+      <div class="metric"><div class="metric-val ${state.errors > 0 ? "bad" : ""}">${state.errors}</div><div class="metric-lbl">Wrong Passes</div></div>
+    `;
+
+    // Scaled educational readout referencing Team FRIENDS' cited figures
+    const simExtraMin = state.delayPenalty;
+    const compOdds = ((simExtraMin / 30) * 14).toFixed(1);
+    const infRisk = ((simExtraMin / 10) * 6).toFixed(1);
+    $("modal-impact").innerHTML =
+      `<strong>Clinical Context (Simulation Scaling: 1 s penalty = 1 OR min):</strong><br>` +
+      `Errors and sterility breaches added <strong>+${simExtraMin} s</strong> in delays. ` +
+      `Scaled to real OR time using Team FRIENDS' cited benchmarks (<em>+14% complication odds per 30 extra min</em>; ` +
+      `<em>+6% infection reoperation risk per 10 extra min</em>), that represents roughly ` +
+      `<strong>+${compOdds}% complication odds</strong> and <strong>+${infRisk}% infection reoperation risk</strong>.`;
+
+    const isHost = role === "nurse";
+    const hasNext = state.caseIndex + 1 < CASES.length;
+    $("btn-modal-retry").classList.toggle("hidden", !isHost);
+    $("btn-modal-next").classList.toggle("hidden", !isHost || !won || !hasNext);
+    $("rep-wait-note").classList.toggle("hidden", isHost);
+  }
+
+  /* ==================== EVENTS ==================== */
+  $("btn-host").addEventListener("click", hostWithPeerJS);
+  $("btn-join").addEventListener("click", joinWithPeerJS);
+  $("join-code-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") joinWithPeerJS();
+  });
+
+  $("btn-copy-code").addEventListener("click", () => {
+    if (navigator.clipboard && roomCode) navigator.clipboard.writeText(roomCode).catch(() => {});
+  });
+
+  $("btn-start-game").addEventListener("click", () => {
+    const startIdx = parseInt($("select-start-case").value, 10) || 0;
+    startCase(startIdx);
+  });
+
+  $("btn-demo-nurse").addEventListener("click", () => startDemo("nurse"));
+  $("btn-demo-rep").addEventListener("click", () => startDemo("rep"));
+
+  $("btn-flag-missing").addEventListener("click", flagMissingPiece);
+  $("btn-clear-mat").addEventListener("click", () => {
+    if (role !== "nurse" || state.phase !== "playing") return;
+    state.mat = [];
+    sfx.remove();
+    renderTrays("nurse-trays", true);
+    renderMat();
+    sendMsg({ type: "state", state });
+  });
+  $("btn-submit").addEventListener("click", submitMat);
+
+  $("btn-mute").addEventListener("click", () => {
+    muted = !muted;
+    $("btn-mute").textContent = muted ? "Audio: Off" : "Audio: On";
+  });
+
+  function backToLobby() {
+    clearInterval(loopInterval);
+    clearInterval(repLoopInterval);
+    if (peer) { peer.destroy(); peer = null; }
+    if (bc) { bc.close(); bc = null; }
+    $("game").classList.add("hidden");
+    $("modal-backdrop").classList.add("hidden");
+    $("lobby").classList.remove("hidden");
+    $("host-code-area").classList.add("hidden");
+    $("btn-start-game").disabled = true;
+    state.phase = "lobby";
+  }
+
+  $("btn-leave").addEventListener("click", backToLobby);
+  $("btn-modal-lobby").addEventListener("click", backToLobby);
+  $("btn-modal-retry").addEventListener("click", () => startCase(state.caseIndex));
+  $("btn-modal-next").addEventListener("click", () => {
+    if (state.caseIndex + 1 < CASES.length) startCase(state.caseIndex + 1);
+  });
+
+  // Manual tabs
+  document.querySelectorAll(".manual-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      manualTab = btn.dataset.tab;
+      document.querySelectorAll(".manual-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      renderManual();
+    });
+  });
+
+  // Rep distance slider + mouse wheel
+  $("dist-slider").addEventListener("input", (e) => {
+    if (performance.now() < repLockoutUntil) return;
+    repDist = parseFloat(e.target.value);
+    applyRepVisuals();
+  });
+
+  const repFrame = $("rep-table-frame");
+  repFrame.addEventListener("wheel", (e) => {
+    if (role !== "rep" || state.phase !== "playing") return;
+    e.preventDefault();
+    if (performance.now() < repLockoutUntil) return;
+    repDist = Math.min(2.0, Math.max(1.1, repDist + (e.deltaY > 0 ? 0.06 : -0.06)));
+    $("dist-slider").value = repDist.toFixed(2);
+    applyRepVisuals();
+  }, { passive: false });
+
+  function emitLaser(e, pulse) {
+    if (role !== "rep" || state.phase !== "playing" || state.blackoutLeft > 0) return;
+    const now = performance.now();
+    if (!pulse && now - laserLastSent < 30) return;
+    laserLastSent = now;
+    const rect = repFrame.getBoundingClientRect();
+    const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    renderLaser("rep-laser", "rep-table-frame", nx, ny, true, pulse);
+    sendMsg({ type: "laser", nx, ny, active: true, pulse });
+  }
+
+  repFrame.addEventListener("mousemove", (e) => emitLaser(e, false));
+  repFrame.addEventListener("mousedown", (e) => {
+    if (e.button === 0) emitLaser(e, true);
+  });
+  repFrame.addEventListener("mouseleave", () => {
+    $("rep-laser").classList.add("hidden");
+    sendMsg({ type: "laser", nx: 0, ny: 0, active: false, pulse: false });
+  });
+})();
+</script>
+</body>
+</html>
